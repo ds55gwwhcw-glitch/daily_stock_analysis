@@ -1,0 +1,14 @@
+{
+  "upstream_sha": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+  "model_repo": "NeoQuasar/Kronos-small",
+  "model_revision": "901c26c",
+  "tokenizer_repo": "NeoQuasar/Kronos-Tokenizer-base",
+  "tokenizer_revision": "0e01173",
+  "first_signal_month": "2026-06",
+  "last_signal_month": "2026-08",
+  "lookback": 64,
+  "cohort_size": 30,
+  "sample_count": 3,
+  "seed": 20261219,
+  "initial_equity": 1000000
+}

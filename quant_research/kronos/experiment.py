@@ -142,7 +142,7 @@ def load_model(upstream, config):
     def resolve(role):
         repo, rev = config[f"{role}_repo"], config[f"{role}_revision"]
         sha = HfApi().model_info(repo, revision=rev).sha
-        if not sha or not sha.startswith(rev):
+        if sha != rev:
             raise RuntimeError(f"Unexpected {role} revision")
         directory = snapshot_download(repo, revision=sha,
                                       allow_patterns=["config.json", "model.safetensors"])

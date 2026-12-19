@@ -2,7 +2,7 @@
 
 This experiment references official [Kronos](https://github.com/shiyu-coder/Kronos)
 instead of vendoring or forking the project. The source commit and both official
-Hugging Face snapshot revision prefixes are pinned in `config.json`. Inference
+Hugging Face full snapshot revision SHAs are pinned in `config.json`. Inference
 resolves and records the full revision SHAs; model files are downloaded as
 safetensors, not committed. The pilot uses CPU, no training and no secrets.
 

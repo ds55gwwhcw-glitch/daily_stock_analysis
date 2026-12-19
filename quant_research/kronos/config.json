@@ -1,9 +1,9 @@
 {
   "upstream_sha": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
   "model_repo": "NeoQuasar/Kronos-small",
-  "model_revision": "901c26c",
+  "model_revision": "901c26c1332695a2a8f243eb2f37243a37bea320",
   "tokenizer_repo": "NeoQuasar/Kronos-Tokenizer-base",
-  "tokenizer_revision": "0e01173",
+  "tokenizer_revision": "0e0117387f39004a9016484a186a908917e22426",
   "first_signal_month": "2026-06",
   "last_signal_month": "2026-08",
   "lookback": 64,

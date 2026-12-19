@@ -1,0 +1,65 @@
+name: Kronos Research Pilot V1
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ashare-recovery-serial-v1
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/research/kronos-pilot-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install research dependencies
+        run: pip install numpy==1.26.4 pandas==2.2.2 pyarrow==19.0.1
+      - name: Offline contract tests
+        run: |
+          python -m py_compile quant_research/kronos/*.py
+          python -m unittest -v quant_research.kronos.test_experiment
+      - name: Read existing historical V3 cache
+        uses: actions/cache/restore@v4
+        with:
+          path: quant_research/full_cache
+          key: ashare-shsz-full-v3-kronos-read-${{ github.run_id }}
+          restore-keys: |
+            ashare-shsz-full-v3-
+      - name: Require existing cache, never redownload or update production
+        run: python quant_research/scripts/check_history_cache.py
+      - name: Checkout pinned upstream model code
+        uses: actions/checkout@v4
+        with:
+          repository: shiyu-coder/Kronos
+          ref: 67b630e67f6a18c9e9be918d9b4337c960db1e9a
+          path: .kronos_upstream
+          persist-credentials: false
+      - name: Install pinned CPU inference dependencies
+        run: |
+          pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install einops==0.8.1 huggingface_hub==0.33.1 tqdm==4.67.1 safetensors==0.6.2
+      - name: Compare A/B/C on identical historical cohorts
+        run: python -m quant_research.kronos.experiment --upstream .kronos_upstream
+      - name: Publish research-only evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kronos-pilot-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: quant_research/results/kronos_pilot_v1/
+          if-no-files-found: warn
+          retention-days: 30

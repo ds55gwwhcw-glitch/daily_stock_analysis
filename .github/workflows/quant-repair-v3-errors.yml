@@ -1,10 +1,6 @@
 name: A-share V3 Targeted Error Repair
 
 on:
-  push:
-    paths:
-      - .github/workflows/quant-repair-v3-errors.yml
-      - quant_research/scripts/repair_v3_errors.py
   workflow_dispatch:
     inputs:
       action:
@@ -16,10 +12,9 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
-  group: ashare-v3-repair
+  group: ashare-recovery-serial-v1
   cancel-in-progress: false
 
 env:
@@ -30,6 +25,7 @@ env:
 
 jobs:
   repair:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 320
     steps:
@@ -95,24 +91,6 @@ jobs:
           print('model_ready=' + str(gate['model_data_gate'] == 'PASS').lower())
           print('remaining=' + str(gate['error_codes']))
           PY
-      - name: Queue next bounded repair batch
-        if: steps.state.outputs.terminal == 'false'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          for attempt in 1 2 3; do
-            if gh workflow run quant-repair-v3-errors.yml --ref main -f action=continue; then
-              exit 0
-            fi
-            sleep $((15 * attempt))
-          done
-          exit 1
-      - name: Start walk-forward research only after strict gate passes
-        if: steps.state.outputs.terminal == 'true' && steps.state.outputs.model_ready == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run quant-walkforward-v1.yml --ref main -f mode=research
       - name: Upload repair audit snapshot
         if: always()
         uses: actions/upload-artifact@v4

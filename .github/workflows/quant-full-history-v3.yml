@@ -1,9 +1,6 @@
 name: A-share SHSZ Full History V3
 
 on:
-  push:
-    paths:
-      - ".github/workflows/quant-full-history-v3.yml"
   workflow_dispatch:
     inputs:
       action:
@@ -18,10 +15,9 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
-  group: ashare-shsz-full-history-v3
+  group: ashare-recovery-serial-v1
   cancel-in-progress: false
 
 env:
@@ -32,10 +28,10 @@ env:
   SINGLE_STOCK_MAX_ATTEMPTS: "2"
   BATCH_MAX_ATTEMPTS: "3"
   BATCH_RETRY_DELAY: "20"
-  DISPATCH_MAX_ATTEMPTS: "3"
 
 jobs:
   collect:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 330
 
@@ -164,26 +160,6 @@ jobs:
           print(f"cursor={d.get('cursor', 0)}")
           print(f"universe_size={d.get('universe_size', 0)}")
           PY
-
-      - name: Self-dispatch next chunk
-        if: steps.state.outputs.completed != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          echo "Dispatching next sequential chunk at cursor ${{ steps.state.outputs.cursor }}/${{ steps.state.outputs.universe_size }}"
-          for attempt in $(seq 1 "$DISPATCH_MAX_ATTEMPTS"); do
-            if gh workflow run quant-full-history-v3.yml --ref main -f action=continue; then
-              echo "Self-dispatch succeeded on attempt ${attempt}"
-              exit 0
-            fi
-            echo "Self-dispatch attempt ${attempt}/$DISPATCH_MAX_ATTEMPTS failed"
-            if [ "$attempt" -lt "$DISPATCH_MAX_ATTEMPTS" ]; then
-              sleep $((10 * attempt))
-            fi
-          done
-          echo "Self-dispatch exhausted retries"
-          exit 1
 
       - name: Upload compact state snapshot
         if: always()

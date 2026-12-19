@@ -1,16 +1,6 @@
 name: A-share Walk-forward Research V1
 
 on:
-  push:
-    paths:
-      - .github/workflows/quant-walkforward-v1.yml
-      - quant_research/scripts/quant_walkforward_v1.py
-      - quant_research/tests/test_quant_walkforward_v1.py
-      - quant_research/scripts/publish_paper_snapshot_v1.py
-      - quant_research/scripts/paper_shadow_account_v1.py
-      - quant_research/tests/test_paper_shadow_account_v1.py
-      - quant_research/tests/test_daily_incremental_v1.py
-      - quant_research/scripts/daily_incremental_v1.py
   workflow_dispatch:
     inputs:
       mode:
@@ -24,15 +14,16 @@ permissions:
   contents: write
 
 concurrency:
-  group: ashare-walkforward-v1
+  group: ashare-recovery-serial-v1
   cancel-in-progress: false
 
 jobs:
   research:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 320
     env:
-      MODE: ${{ github.event.inputs.mode || 'research' }}
+      MODE: ${{ github.event.inputs.mode || 'validate' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -50,6 +41,9 @@ jobs:
           key: ashare-shsz-full-v3-research-${{ github.run_number }}-${{ github.run_attempt }}
           restore-keys: |
             ashare-shsz-full-v3-
+      - name: Stop if historical cache is absent or incomplete
+        if: env.MODE == 'research'
+        run: python quant_research/scripts/check_history_cache.py
       - name: Research-gated board audit and walk-forward
         run: python quant_research/scripts/quant_walkforward_v1.py --mode "$MODE"
       - name: Publish fresh research candidate audit (no orders)

@@ -14,9 +14,18 @@
 1. `.github/workflows/quant-full-history-v3.yml`: historical traversal completed; its 5,475 cursor does not change with incremental refresh.
 2. `.github/workflows/quant-repair-v3-errors.yml`: targeted missing histories repaired. Three-round hard cap, strict zero-error gate, checkpointed state.
 3. `.github/workflows/quant-walkforward-v1.yml`: expanding train-only monthly price/volume-factor research, OOS from 2023, benchmark comparison to same-universe equal weight. Runs tests; produces reproducible artifacts and writes lightweight gated research status to `state/paper_v1`.
-4. `.github/workflows/quant-daily-incremental-v1.yml`: UTC 10:30 Mon-Fri (Beijing 18:30), 300-symbol batches, child-worker 25s hard timeout x 2 attempts; safe manifest commit and rolling cached-parquet save; self-dispatch until the selected as-of day completes. Retries failed symbols once at the end. Blocks new signals if errors or data freshness problems persist. This does not rescan 2016 onward.
+4. `.github/workflows/quant-daily-incremental-v1.yml`: maintenance mode; manual main-branch execution of one 300-symbol batch, with a 35-minute job cap and existing per-symbol timeouts. Requires a complete restored historical cache before collection. No automatic self-dispatch or walk-forward launch. Continue only after inspecting the preceding batch. Blocks new signals if errors or data freshness problems persist.
 5. `quant_research/scripts/publish_paper_snapshot_v1.py`: only publishes a candidate-watchlist after a complete daily refresh and fresh model signal. A blocked status is recorded otherwise.
 6. `quant_research/scripts/paper_shadow_account_v1.py`: **isolated hypothetical virtual ledger**, with default CNY 1,000,000 fictitious starting cash. It queues new targets only at conservative weekday-based month-end, never assumes same-day execution of close-generated information, and uses later raw/unadjusted BaoStock quotes (`adjustflag=3`) to model next-session opening fills. Round lots, approximate limit-price/ST guards, cash constraints and cost assumptions are checked. Missing quotes mean no fill. Book and account updates never touch any real broker, QMT or PTrade.
+
+## Recovery from Actions suspension
+
+All former scheduled and legacy quantitative push triggers are paused. No full-history, repair, daily refresh or walk-forward job self-dispatches another job. Quantitative workflows share one repository concurrency group (manual runs wait; GitHub may replace an older pending run). Legacy research jobs are manual and restricted to main; other existing tag/release/PR workflows are unchanged. This is an intentional temporary recovery mode, not a sustainable manual daily feed.
+
+1. Ask the repository maintainer to restore Actions through GitHub's official controls, or contact GitHub Support if the restriction is platform-controlled.
+2. Run **A-share Recovery Cache Preflight** once on main. Its read-only audit checks the committed historical repair gate, file coverage and basic parquet container signatures. It does not prove price accuracy or freshness. Missing, expired, truncated or incomplete cache blocks any daily refresh or Kronos run; no automatic redownload.
+3. If preflight passes, manually dispatch **Kronos Research Pilot V1** on `research/kronos-pilot-v1` only. The workflow entry is registered on main; the model and experiment remain on the research branch. No production writes.
+4. Separately choose one manual daily batch, inspect cache/state/elapsed time, and only continue under an agreed budget. The 2026-11-27 manifest is historical, not current market data. Do not automatically restore the old chain until a bounded incremental or bulk provider design is validated. Do not backdate paper fills.
 
 ## First sample out-of-sample research result, NOT executable PnL
 

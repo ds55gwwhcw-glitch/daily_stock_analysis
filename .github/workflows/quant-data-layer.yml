@@ -1,9 +1,6 @@
 name: A-share Quant Data Layer
 
 on:
-  push:
-    paths:
-      - ".github/workflows/quant-data-layer.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -19,8 +16,13 @@ permissions:
   contents: write
   actions: write
 
+concurrency:
+  group: ashare-recovery-serial-v1
+  cancel-in-progress: false
+
 jobs:
   data-layer:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     env:

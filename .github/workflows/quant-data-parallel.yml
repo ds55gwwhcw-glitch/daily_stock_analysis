@@ -1,9 +1,6 @@
 name: A-share Quant Data Parallel
 
 on:
-  push:
-    paths:
-      - ".github/workflows/quant-data-parallel.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -21,8 +18,13 @@ env:
   START_DATE: "2016-01-01"
   SHARD_COUNT: "8"
 
+concurrency:
+  group: ashare-recovery-serial-v1
+  cancel-in-progress: false
+
 jobs:
   shard:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     name: shard-${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -323,7 +325,7 @@ jobs:
     name: aggregate-quality-gate
     runs-on: ubuntu-latest
     needs: shard
-    if: always()
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     env:
       MODE: ${{ github.event.inputs.mode || 'pilot' }}
     steps:

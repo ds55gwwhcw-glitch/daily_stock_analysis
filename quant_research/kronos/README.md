@@ -9,7 +9,7 @@ safetensors, not committed. The pilot uses CPU, no training and no secrets.
 ## Run and design
 
 The `Kronos Research Pilot V1` workflow is restricted to
-`research/kronos-pilot-v1`. It runs on a push changing the experiment, restores
+`research/kronos-pilot-v1`. During Actions recovery it runs only on explicit manual dispatch of this branch, after the main-branch Recovery Cache Preflight passes. It restores
 the existing BaoStock V3 parquet cache read-only, verifies the existing repair
 gate, and uses the original walk-forward features, eligibility rules, ridge
 training, next-open return proxies and transaction cost assumptions. Missing

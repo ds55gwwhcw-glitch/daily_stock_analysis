@@ -1,0 +1,51 @@
+name: A-share Recovery Cache Preflight
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ashare-recovery-serial-v1
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test cache inspection contract
+        run: python -m unittest -v quant_research.tests.test_check_history_cache
+      - name: Restore existing historical cache (no save)
+        id: restored
+        uses: actions/cache/restore@v4
+        with:
+          path: quant_research/full_cache
+          key: ashare-shsz-full-v3-preflight-${{ github.run_id }}
+          restore-keys: |
+            ashare-shsz-full-v3-
+      - name: Verify expected cache containers
+        env:
+          MATCHED_CACHE_KEY: ${{ steps.restored.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p quant_research/results/recovery_preflight
+          echo "Matched cache key: ${MATCHED_CACHE_KEY:-NONE}"
+          python quant_research/scripts/check_history_cache.py | tee quant_research/results/recovery_preflight/cache_audit.json
+      - name: Upload read-only audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-cache-preflight-${{ github.run_id }}-${{ github.run_attempt }}
+          path: quant_research/results/recovery_preflight/
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,23 +1,18 @@
 name: Kronos Research Pilot V1
 
 on:
-  push:
-    branches: [research/kronos-pilot-v1]
-    paths:
-      - 'quant_research/kronos/**'
-      - '.github/workflows/quant-kronos-pilot-v1.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: kronos-pilot-v1
+  group: ashare-recovery-serial-v1
   cancel-in-progress: false
 
 jobs:
   pilot:
-    if: github.ref == 'refs/heads/research/kronos-pilot-v1'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/research/kronos-pilot-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 65
     env:
@@ -46,7 +41,7 @@ jobs:
           restore-keys: |
             ashare-shsz-full-v3-
       - name: Require existing cache, never redownload or update production
-        run: test -s quant_research/full_cache/daily/sh_600000.parquet
+        run: python quant_research/scripts/check_history_cache.py
       - name: Checkout pinned upstream model code
         uses: actions/checkout@v4
         with:
